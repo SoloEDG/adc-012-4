@@ -108,3 +108,21 @@ class Session:
                 partial, raw["unfinished"], {int(k): v for k, v in raw["seen"].items()})
         session.delivery = Delivery.restore(state["delivery"])
         return session
+
+
+# The bounded reorder layer lives in ``adc012.reorder`` and imports this
+# module.  A lazy PEP 562 re-export lets callers reach it as
+# ``adc012.session.ReorderSession`` without an import cycle.
+_REORDER_EXPORTS = {
+    "ReorderSession", "ReorderParser", "ReorderingSession", "ReorderWindow",
+    "ReorderBuffer", "ReorderConfig", "WindowConfig", "ReorderStats",
+    "GapFillRecord", "ReorderError", "ReorderWindowExceeded",
+    "ConflictingReplayError", "ReorderIncompleteError", "parse_reordered",
+}
+
+
+def __getattr__(name: str):
+    if name in _REORDER_EXPORTS:
+        from . import reorder
+        return getattr(reorder, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
